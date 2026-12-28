@@ -39,6 +39,8 @@ import os  # platform independent paths
 import sys  # python path handling
 import unittest  # performs test
 import pprint  # pretty print handling
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 #
 # Module libs
@@ -48,6 +50,8 @@ sys.path.append(
 from spicelib.log.ltsteps import LTSpiceLogReader
 from spicelib.raw.raw_read import RawRead
 from spicelib.editor.spice_editor import SpiceEditor
+from spicelib.editor.asc_editor import AscEditor
+from spicelib.utils.detect_encoding import detect_encoding, EncodingDetectError
 from spicelib.sim.sim_runner import SimRunner, RunTask
 
 
@@ -619,6 +623,64 @@ class test_spicelib(unittest.TestCase):
     #     DIR = pathlib.Path("../tests")
     #     raw_file = DIR / "AC - STEP_1.raw"
     #     raw = RawRead(raw_file)
+
+
+class TestEncodingDetection(unittest.TestCase):
+    def test_bom_and_existing_encodings(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "circuit.txt"
+            for codec, expected_codec, contents in (
+                ("utf-8", "utf-8", "Circuit: café"),
+                ("utf-8-sig", "utf-8-sig", "Circuit: café"),
+                ("utf-16", "utf-16", "Circuit: café"),
+                ("utf-16-le", "utf_16_le", "Circuit: café"),
+                ("cp1252", "windows-1252", "Circuit: café"),
+            ):
+                path.write_text(contents, encoding=codec)
+                for pattern in ("", r"^Circuit:"):
+                    with self.subTest(codec=codec, pattern=pattern):
+                        selected = detect_encoding(path, pattern)
+                        self.assertEqual(selected, expected_codec)
+                        self.assertEqual(path.read_text(encoding=selected), contents)
+
+    def test_single_character(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "single.txt"
+            for character in ("A", "é"):
+                path.write_text(character, encoding="utf-8")
+                for pattern in ("", "^" + character + "$"):
+                    with self.subTest(character=character, pattern=pattern):
+                        self.assertEqual(detect_encoding(path, pattern), "utf-8")
+
+    def test_empty_and_unmatched(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "missing.txt"
+            path.write_bytes(b"")
+            with self.assertRaises(EncodingDetectError):
+                detect_encoding(path)
+            path.write_text("Other header", encoding="utf-8")
+            with self.assertRaises(EncodingDetectError):
+                detect_encoding(path, r"^Circuit:")
+
+    def test_netlist_and_schematic_bom_import(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "circuit.net"
+            path.write_text("* Example\nV1 n 0 1\nR1 n 0 1k\n.end\n",
+                            encoding="utf-8-sig")
+            netlist = SpiceEditor(path)
+            self.assertEqual(netlist.get_component_value("R1"), "1k")
+            path = Path(tmp) / "circuit.asc"
+            path.write_text("Version 4\nSHEET 1 880 680\nWIRE 0 0 32 0\n",
+                            encoding="utf-8-sig")
+            schematic = AscEditor(path)
+            self.assertEqual(schematic.version, "4")
+
+    def test_log_bom_import(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "circuit.log"
+            path.write_text("Circuit: test\nvout: V(n)=1.25\n", encoding="utf-8-sig")
+            log = LTSpiceLogReader(str(path))
+            self.assertEqual(log.dataset["vout"], [1.25])
 
 
 # ------------------------------------------------------------------------------

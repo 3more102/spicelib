@@ -39,7 +39,8 @@ def detect_encoding(file_path: str | Path, expected_pattern: str = '', re_flags:
     Simple strategy to detect file encoding.  If an expected_str is given the function will scan through the possible
     encodings and return a match.
     If an expected string is not given, it will use the second character is null, high chances are that this file has an
-    'utf_16_le' encoding, otherwise it is assuming that it is 'utf-8'.
+    'utf_16_le' encoding, otherwise it is assuming that it is 'utf-8'. A UTF-8 byte order mark is skipped before
+    checking the expected pattern, and 'utf-8-sig' is returned so it will also be skipped by the caller.
     :param file_path: path to the filename
     :param expected_pattern: regular expression to match the first line of the file
     :param re_flags: flags to be used in the regular expression
@@ -58,6 +59,11 @@ def detect_encoding(file_path: str | Path, expected_pattern: str = '', re_flags:
             # This encoding didn't work, let's try again
             continue        
         else:
+            if encoding == 'utf-8' and lines.startswith('\ufeff'):
+                # Match the header after the BOM and return a codec that
+                # also consumes it when the caller reopens the file.
+                encoding = 'utf-8-sig'
+                lines = lines[1:]
             if len(lines) == 0:
                 # Empty file
                 continue
@@ -66,7 +72,7 @@ def detect_encoding(file_path: str | Path, expected_pattern: str = '', re_flags:
                     # File did not have the expected string
                     # Try again with a different encoding (This is unlikely to resolve the issue)
                     continue
-            if encoding == 'utf-8' and lines[1] == '\x00':
+            if encoding == 'utf-8' and len(lines) > 1 and lines[1] == '\x00':
                 continue
             return encoding
     else:

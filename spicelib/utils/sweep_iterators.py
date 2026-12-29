@@ -85,6 +85,24 @@ class sweep(BaseIterator):
             self.finished = True
             raise StopIteration
 
+class _CountedSweep(sweep):
+    """A linear sweep with termination based on point count, not rounding."""
+
+    def __init__(self, start: int | float, stop: int | float, count: int):
+        super().__init__(start, stop, (stop - start) / (count - 1))
+        self.count = count
+
+    def __next__(self):
+        if self.niter >= self.count:
+            self.finished = True
+            raise StopIteration
+        index = self.niter
+        self.niter += 1
+        if index == self.count - 1:
+            return self.stop
+        return self.start + index * self.step
+
+
 def sweep_n(start: int | float, stop: int | float, N: int) -> Iterable[float]:
     """Helper function.
     Generator function that generates a 'N' number of points between a start and a stop interval.
@@ -97,7 +115,7 @@ def sweep_n(start: int | float, stop: int | float, N: int) -> Iterable[float]:
         >>> list(sweep_n(15, -15, 13))
         [15, 12.5, 10.0, 7.5, 5.0, 2.5, 0.0, -2.5, -5.0, -7.5, -10.0, -12.5, -15.0]
         """
-    return sweep(start, stop, (stop-start)/(N-1))
+    return _CountedSweep(start, stop, N)
 
 
 class sweep_log(BaseIterator):

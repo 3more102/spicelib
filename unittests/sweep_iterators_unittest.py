@@ -64,6 +64,21 @@ class test_sweep_iterators(unittest.TestCase):
                              [10.0, 5.623413251903491, 3.1622776601683795, 1.7782794100389228, 1]):
             self.assertAlmostEqual(a, b)
 
+    def test_sweep_n_exact_count_and_endpoint(self):
+        for start, stop in ((0.1, 0.3), (0.3, 0.1), (-0.3, 0.1),
+                            (0.1, -0.3), (1.1, 3.7), (3.7, 1.1)):
+            for count in range(2, 40):
+                with self.subTest(start=start, stop=stop, count=count):
+                    iterator = sweep_n(start, stop, count)
+                    points = list(iterator)
+                    self.assertEqual(len(points), count)
+                    self.assertEqual(points[0], start)
+                    self.assertEqual(points[-1], stop)
+                    self.assertListEqual(list(iterator), points)
+                    for i, point in enumerate(points):
+                        self.assertAlmostEqual(
+                            point, start + (stop - start) * i / (count - 1))
+
 
 #------------------------------------------------------------------------------
 if __name__ == '__main__':

@@ -227,9 +227,9 @@ class Vrms(Unit):
 
 
 class Arms(Unit):
-    one_name = 'Vrms'
-    many_name = 'Vrms'
-    sign = 'Vrms'
+    one_name = 'Arms'
+    many_name = 'Arms'
+    sign = 'Arms'
 
 _MULT = {
     'f': 1E-15,
@@ -272,6 +272,8 @@ _UNITS = {
     'RAD': Radians,
     'ARMS': Arms,  # Used by Fluke Multimeter
     'VRMS': Vrms,  # Used by Fluke Multimeter
+    'Arms': Arms,  # Canonical formatted RMS current
+    'Vrms': Vrms,  # Canonical formatted RMS voltage
 }
 
 

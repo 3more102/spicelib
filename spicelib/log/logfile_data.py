@@ -384,7 +384,7 @@ class LogfileData:
         if encoding is None:
             encoding = self.encoding if hasattr(self, 'encoding') else 'utf-8'
 
-        fout = open(export_file, mode, encoding=encoding)
+        fout = open(export_file, mode, encoding=encoding, newline='')
 
         if append_with_line_prefix is not None:  # if appending a file, it must write the column title
             fout.write('user info' + value_separator)
@@ -423,7 +423,7 @@ class LogfileData:
                 fout.write(value_separator + title)
                 columns_per_line += 1
 
-        fout.write('\n')  # Finished to write the headers
+        fout.write(line_terminator)  # Finished to write the headers
 
         if data_size is None:
             data_size = 0  # Skips writing data in the loop below
@@ -459,7 +459,7 @@ class LogfileData:
             if columns_writen != columns_per_line:
                 logging.error(f"Line with wrong number of values."
                               f" Expected:{columns_per_line} Index {index+1} has {columns_writen}")
-            fout.write('\n')
+            fout.write(line_terminator)
 
         fout.close()
 

@@ -24,7 +24,7 @@ __author__ = "Nuno Canto Brum <nuno.brum@gmail.com>"
 __copyright__ = "Copyright 2017, Fribourg Switzerland"
 
 import logging
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from functools import wraps
 from pathlib import Path
 
@@ -32,12 +32,16 @@ _logger = logging.getLogger("spicelib.SimStepper")
 from ..editor.primitives import ValueType
 from ..editor.spice_editor import SpiceEditor
 from .sim_runner import AnyRunner, CallbackType, CallbackArgsType
+from ..utils.sweep_iterators import BaseIterator
 
 
 class StepInfo:
     def __init__(self, what: str, elem: str, iterable: Iterable):
         self.what = what
         self.elem = elem
+        # One-shot iterators must be reusable by counting and nested sweeps.
+        if isinstance(iterable, Iterator) and not isinstance(iterable, BaseIterator):
+            iterable = tuple(iterable)
         self.iter = iterable
 
     def __len__(self):
@@ -69,6 +73,10 @@ class SimStepper(AnyRunner):
                         runner.run(netlist)
 
         runner.wait_completion()  # Waits for the Spice simulations to complete
+
+    Sweep iterables must be finite. Iterator objects other than the library's
+    resettable sweep helpers are stored as tuples when added, so counting and
+    repeated Cartesian sweeps do not consume them.
 
     With SimStepper the same thing can be done as follows, resulting in a cleaner code:
 
@@ -156,9 +164,8 @@ class SimStepper(AnyRunner):
         total = 1
         for step in self.iter_list:
             l = len(step)
-            if l:
-                total *= l
-            else:
+            total *= l
+            if not l:
                 _logger.debug(f"'{step}' is empty.")
         return total
 

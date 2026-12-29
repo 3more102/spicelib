@@ -176,7 +176,9 @@ class TestRawWrite(unittest.TestCase):
         self.equal_raw_files(golden_dir + "PI_filter_rewritten.raw", temp_dir + "PI_filter_rewritten.raw")
         LW.flag_fastaccess = True
         LW.save(temp_dir + "PI_filter_rewritten_fast.raw")
-        self.equal_raw_files(golden_dir + "PI_filter_rewritten_fast.raw", temp_dir + "PI_filter_rewritten_fast.raw")
+        # Complex RAW files use the interleaved payload even when fastaccess
+        # is requested, so compare to the correctly labelled interleaved file.
+        self.equal_raw_files(golden_dir + "PI_filter_rewritten.raw", temp_dir + "PI_filter_rewritten_fast.raw")
 
     def test_write_tran(self):
         LR = RawRead(testfiles_dir + "TRAN - STEP.raw")

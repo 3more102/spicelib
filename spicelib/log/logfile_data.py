@@ -306,6 +306,8 @@ class LogfileData:
         :return: maximum value of the measurement
         :rtype: float or int
         """
+        if isinstance(steps, int):
+            steps = [steps]
         return max(self.get_measure_values_at_steps(measure, steps))
 
     def min_measure_value(self, measure: str, steps: None | int | Iterable = None) \
@@ -320,6 +322,8 @@ class LogfileData:
         :return: minimum value of the measurement
         :rtype: float or int
         """
+        if isinstance(steps, int):
+            steps = [steps]
         return min(self.get_measure_values_at_steps(measure, steps))
 
     def avg_measure_value(self, measure: str, steps: None | int | Iterable = None) \
@@ -334,6 +338,8 @@ class LogfileData:
         :return: average value of the measurement
         :rtype: float or int
         """
+        if isinstance(steps, int):
+            steps = [steps]
         values = self.get_measure_values_at_steps(measure, steps)
         return sum(values) / len(values)
 

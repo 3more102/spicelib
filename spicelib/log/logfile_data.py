@@ -164,6 +164,14 @@ class LogfileData:
         self.step_count = len(self.stepset)
         self.measure_count = len(self.dataset)
 
+    @staticmethod
+    def _column_name(columns: dict, name: str) -> str:
+        """Resolve a column case-insensitively without renaming stored keys."""
+        name = name.lower()
+        if name in columns:
+            return name
+        return next((key for key in columns if key.lower() == name), name)
+
     def __getitem__(self, key):
         """
         __getitem__ implements
@@ -173,11 +181,12 @@ class LogfileData:
         """
         if isinstance(key, slice):
             raise NotImplementedError("Slicing in not allowed in this class")
-        key = key.lower()
-        if key in self.stepset:
-            return self.stepset[key]
-        if key in self.dataset:
-            return self.dataset[key]  # This will raise an Index Error if not found here.
+        step_key = self._column_name(self.stepset, key)
+        if step_key in self.stepset:
+            return self.stepset[step_key]
+        measure_key = self._column_name(self.dataset, key)
+        if measure_key in self.dataset:
+            return self.dataset[measure_key]
         raise IndexError("'%s' is not a valid step variable or measurement name" % key)
 
     def has_steps(self):
@@ -196,13 +205,7 @@ class LogfileData:
         :param value:
         :return: List of positions that respect the condition of equality with parameter value
         """
-        param = param.lower()
-        if param in self.stepset:
-            condition_set = self.stepset[param]
-        elif param in self.dataset:
-            condition_set = self.dataset[param]
-        else:
-            raise IndexError("'%s' is not a valid step variable or measurement name" % param)
+        condition_set = self[param]
         # tries to convert the value to integer or float, for consistency with data loading implementation
         v = try_convert_value(value)
         # returns the positions where there is match
@@ -286,7 +289,7 @@ class LogfileData:
         :param steps: step number, or list of step numbers.
         :return: measurement or list of measurements.
         """
-        measure = measure.lower()
+        measure = self._column_name(self.dataset, measure)
         if steps is None:
             return self.dataset[measure]  # Returns everything
         elif isinstance(steps, int):

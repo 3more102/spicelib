@@ -622,6 +622,37 @@ class test_spicelib(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
+class LogfileColumnCaseTest(unittest.TestCase):
+    def test_mixed_case_step_and_measurement(self):
+        from spicelib.log.logfile_data import LogfileData
+        data = LogfileData({"Vbias": [1, 2, 3]}, {"GainDB": [10, 20, 30]})
+        for key in ("VBIAS", "vbias", "Vbias"):
+            with self.subTest(key=key):
+                self.assertEqual(data[key], [1, 2, 3])
+                self.assertEqual(data.steps_with_parameter_equal_to(key, "2"), [1])
+                self.assertEqual(data.get_measure_value("gaindb", **{key: 2}), 20)
+        for key in ("GAINDB", "gaindb", "GainDB"):
+            with self.subTest(key=key):
+                self.assertEqual(data[key], [10, 20, 30])
+                self.assertEqual(data.get_measure_values_at_steps(key, [2, 0]), [30, 10])
+                self.assertEqual(data.get_measure_values_at_steps(key, 1), 20)
+                self.assertEqual(data.max_measure_value(key), 30)
+                self.assertEqual(data.min_measure_value(key), 10)
+                self.assertEqual(data.avg_measure_value(key), 20)
+        self.assertEqual(data.get_step_vars(), ["Vbias"])
+        self.assertEqual(data.get_measure_names(), ["GainDB"])
+
+    def test_lowercase_priority_and_missing(self):
+        from spicelib.log.logfile_data import LogfileData
+        data = LogfileData({"Input": [1]}, {"input": [2], "Gain": [3], "gain": [4]})
+        self.assertEqual(data["input"], [1])
+        self.assertEqual(data.get_measure_values_at_steps("GAIN", None), [4])
+        self.assertEqual(data.steps_with_parameter_equal_to("input", 1), [0])
+        with self.assertRaises(IndexError):
+            data["missing"]
+        with self.assertRaises(KeyError):
+            data.get_measure_values_at_steps("missing", None)
+
 if __name__ == '__main__':
     print("Starting tests on spicelib")
     unittest.main()

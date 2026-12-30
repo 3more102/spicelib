@@ -36,6 +36,8 @@ import os  # platform independent paths
 import sys  # python path handling
 import unittest  # performs test
 import logging
+from tempfile import TemporaryDirectory
+from pathlib import Path
 
 sys.path.append(
     os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + "/../"))  # add project root to lib search path
@@ -124,6 +126,34 @@ class TestRawWrite(unittest.TestCase):
         """Delete all files in the temp folder after each test"""
         self._delete_temp_files()
                 
+    def test_numeric_trace_type_inference(self):
+        for data, numerical_type in [
+                ([1, 2, -3], 'real'),
+                (np.array([1, 2, 3], dtype=np.uint16), 'real'),
+                (np.array([1.5, -2.5, 3.5], dtype=np.float16), 'real'),
+                (np.array([1+2j, 3-4j, -5j], dtype=np.complex64), 'complex'),
+                ([1., 2+3j, -4.], 'complex'),
+                ([1+2j, 2., -4.], 'complex'),
+                ([1., 2., 3.], 'real')]:
+            with self.subTest(data=data, numerical_type=numerical_type):
+                trace = Trace('V(out)', data)
+                self.assertEqual(trace.numerical_type, numerical_type)
+                np.testing.assert_array_equal(trace.data, data)
+                is_complex = numerical_type == 'complex'
+                if is_complex:
+                    writer = RawWrite(plot_name='AC Analysis', fastacces=False)
+                    writer.add_trace(Trace('frequency', [1, 2, 3],
+                                           numerical_type='complex'))
+                else:
+                    writer = RawWrite(fastacces=False)
+                    writer.add_trace(Trace('time', [1, 2, 3]))
+                writer.add_trace(trace)
+                with TemporaryDirectory() as tmp:
+                    path = Path(tmp) / 'trace.raw'
+                    writer.save(path)
+                    reader = RawRead(path)
+                    np.testing.assert_array_equal(reader.get_wave('V(out)'), data)
+
     def test_tran_file(self):
         LW = RawWrite(fastacces=False)
         tx = Trace('time', np.arange(0.0, 3e-3, 997E-11))

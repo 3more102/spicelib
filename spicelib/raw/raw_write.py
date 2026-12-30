@@ -28,7 +28,7 @@ from time import strftime
 
 from .raw_read import RawRead
 from .raw_classes import DataSet
-from numpy import array, float32, zeros
+from numpy import array, asarray, float32, zeros
 
 
 class Trace(DataSet):
@@ -57,12 +57,19 @@ class Trace(DataSet):
                                      "Use:\n"
                                      "   * numerical_type='complex' for .AC analysis\n"
                                      "   * numerical_type='double' for .NOISE analysys")
-            elif isinstance(data[0], float32) or isinstance(data[0], float):
-                numerical_type = 'real'
-            elif isinstance(data[0], complex):
-                numerical_type = 'complex'
             else:
-                raise NotImplementedError
+                first = data[0]
+                kind = asarray(data).dtype.kind
+                if kind == 'c':
+                    numerical_type = 'complex'
+                elif kind in 'iuf':
+                    numerical_type = 'real'
+                elif isinstance(first, (float32, float)):
+                    numerical_type = 'real'
+                elif isinstance(first, complex):
+                    numerical_type = 'complex'
+                else:
+                    raise NotImplementedError
 
         DataSet.__init__(self, name, whattype, len(data), numerical_type=numerical_type)
         if isinstance(data, (list, tuple)):

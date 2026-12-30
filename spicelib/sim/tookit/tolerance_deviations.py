@@ -87,6 +87,8 @@ class ToleranceDeviations(SimAnalysis, ABC):
         """
         Clears all the settings for the simulation
         """
+        self.default_tolerance = {prefix: ComponentDeviation.none()
+                                  for prefix in self.devices_with_deviation_allowed}
         self.device_deviations.clear()
         self.parameter_deviations.clear()
         self.testbench_prepared = False

@@ -18,6 +18,8 @@
 # -------------------------------------------------------------------------------
 
 import math
+import sys
+from operator import index
 from collections.abc import Iterable
 
 __author__ = "Nuno Canto Brum <nuno.brum@gmail.com>"
@@ -154,9 +156,24 @@ class sweep_log_n(BaseIterator):
         [1.0, 0.5623413251903491, 0.31622776601683794, 0.17782794100389226, 0.09999999999999999]
         """
     def __init__(self, start: int | float, stop: int | float | None, number_of_elements: int):
-        step = math.exp(math.log(stop / start) / (number_of_elements - 1))
-        assert step != 0, "Step cannot be 0"
-        super().__init__(start, number_of_elements, step)
+        count = index(number_of_elements)
+        if count < 2:
+            raise ValueError("Point count must be at least 2")
+        if (not math.isfinite(start) or not math.isfinite(stop) or
+                start == 0 or stop == 0 or (start < 0) != (stop < 0)):
+            raise ValueError("Log sweep endpoints must be finite, nonzero and have the same sign")
+        ratio = stop / start
+        self._log_range = None
+        self._endpoint = stop
+        if sys.float_info.min <= ratio <= sys.float_info.max:
+            step = math.exp(math.log(ratio) / (count - 1))
+        else:
+            # A quotient may overflow/underflow even when every requested
+            # sample is representable. Interpolate logarithms in that case.
+            self._log_range = (math.log(abs(start)), math.log(abs(stop)))
+            log_step = (self._log_range[1] - self._log_range[0]) / (count - 1)
+            step = math.exp(log_step) if log_step <= math.log(sys.float_info.max) else math.inf
+        super().__init__(start, count, step)
         self.niter = 0
 
     def __iter__(self):
@@ -166,7 +183,17 @@ class sweep_log_n(BaseIterator):
 
     def __next__(self):
         if self.niter < self.stop:
-            val = self.start * (self.step ** self.niter)
+            if self.niter == 0:
+                val = self.start
+            elif self.niter == self.stop - 1:
+                val = self._endpoint
+            elif self._log_range is not None:
+                fraction = self.niter / (self.stop - 1)
+                left, right = self._log_range
+                magnitude = math.exp((1 - fraction) * left + fraction * right)
+                val = math.copysign(magnitude, self.start)
+            else:
+                val = self.start * (self.step ** self.niter)
             self.niter += 1
             return val
         else:

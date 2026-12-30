@@ -161,7 +161,7 @@ class LogfileData:
         else:
             self.dataset = dataset.copy()  # A copy is done since the dictionary is a mutable object.
 
-        self.step_count = len(self.stepset)
+        self.step_count = len(next(iter(self.stepset.values()), ()))
         self.measure_count = len(self.dataset)
 
     def __getitem__(self, key):

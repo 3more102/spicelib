@@ -612,6 +612,20 @@ class test_spicelib(unittest.TestCase):
         self.assertDictEqual(log.stepset, {}, "Bare .step line should not populate stepset")
 
 
+    def test_logfile_data_counts_runs_not_parameters(self):
+        from spicelib.log.logfile_data import LogfileData
+
+        for runs in (0, 1, 3, 5):
+            for count in (1, 2, 4):
+                with self.subTest(runs=runs, parameters=count):
+                    steps = {f'p{i}': list(range(runs)) for i in range(count)}
+                    log = LogfileData(steps, {'gain': list(range(runs))})
+                    self.assertEqual(log.step_count, runs)
+                    self.assertEqual(log.has_steps(), runs > 0)
+                    self.assertEqual(log.get_step_vars(), list(steps))
+        self.assertEqual(LogfileData().step_count, 0)
+        self.assertFalse(LogfileData(dataset={'gain': [10]}).has_steps())
+
     # 
     # def test_pathlib(self):
     #     """pathlib support"""

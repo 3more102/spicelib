@@ -341,11 +341,27 @@ class LogfileData:
         """
         Internal function to split the complex values into additional two columns.
         The two columns correspond to the magnitude and phase of the complex value in degrees.
+        If a derived name conflicts with an existing measurement or step variable,
+        raise ValueError before modifying the dataset. Repeated expansion of the
+        same derived values is harmless.
         """
-        for param in list(self.dataset.keys()):
-            if len(self.dataset[param]) > 0 and isinstance(self.dataset[param][0], LTComplex):
-                self.dataset[param + '_mag'] = [v.mag for v in self.dataset[param]]
-                self.dataset[param + '_ph'] = [v.ph for v in self.dataset[param]]
+        pending = {}
+        existing_names = {name.lower(): name for name in self.dataset}
+        step_names = {name.lower() for name in self.stepset}
+        for param, values in self.dataset.items():
+            if len(values) > 0 and isinstance(values[0], LTComplex):
+                for name, derived in ((param + '_mag', [v.mag for v in values]),
+                                      (param + '_ph', [v.ph for v in values])):
+                    key = name.lower()
+                    if key in step_names:
+                        raise ValueError(f"Derived measurement '{name}' conflicts with a step variable")
+                    if key in existing_names:
+                        if existing_names[key] == name and name in self.dataset and list(self.dataset[name]) == derived:
+                            continue
+                        raise ValueError(f"Derived measurement '{name}' conflicts with an existing measurement")
+                    pending[name] = derived
+                    existing_names[key] = name
+        self.dataset.update(pending)
 
     def split_complex_values_on_datasets(self):
         """

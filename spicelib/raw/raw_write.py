@@ -150,6 +150,8 @@ class RawWrite:
         """
         if len(self._imported_data):
             self._consolidate()
+        if not self._traces or not len(self._traces[0]):
+            raise ValueError("A RAW file requires at least one trace and at least one point")
         f = open(filename, 'wb')
         f.write("Title: * spicelib RawWrite\n".encode(self.encoding))
         f.write(f"Date: {strftime('%a %b %d %H:%M:%S %Y')}\n".encode(self.encoding))

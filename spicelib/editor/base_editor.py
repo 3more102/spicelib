@@ -133,6 +133,7 @@ class BaseEditor(ABC):
     @classmethod
     def _check_and_append_custom_library_path(cls, path) -> None:
         """:meta private:"""
+        path = os.fsdecode(path)
         if path.startswith("~"):
             path = os.path.expanduser(path)
             
@@ -151,14 +152,15 @@ class BaseEditor(ABC):
         
         Note that this method is a class method and will affect all instances of the class.
 
-        :param paths: Path(s) to add to the Search path
+        :param paths: String or path-like directories, individually or in lists,
+            to add to the search path.
         :return: Nothing    
         """
         # empty the list
         cls.custom_lib_paths = []
         # and then fill it with the new paths
         for path in paths:
-            if isinstance(path, str):
+            if isinstance(path, (str, os.PathLike)):
                 cls._check_and_append_custom_library_path(path)
             elif isinstance(path, list):
                 for p in path:

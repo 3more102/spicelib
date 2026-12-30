@@ -612,6 +612,43 @@ class test_spicelib(unittest.TestCase):
         self.assertDictEqual(log.stepset, {}, "Bare .step line should not populate stepset")
 
 
+    def test_complex_measurement_requires_complete_token(self):
+        from spicelib.log.logfile_data import LTComplex, try_convert_value
+        for token, expected, unit in (
+            ('(3,-4)', 3-4j, None),
+            ('  (3,-4)  ', 3-4j, None),
+            ('\t(20dB,90°)\n', 10j, 'dB'),
+            ('(-20dB, 180°)', -0.1+0j, 'dB'),
+        ):
+            with self.subTest(token=token):
+                value = try_convert_value(token)
+                self.assertIsInstance(value, LTComplex)
+                self.assertAlmostEqual(value, expected)
+                self.assertEqual(value.unit, unit)
+                self.assertEqual(str(value), token)
+
+        for token in ('(3,-4)junk', '(3,-4)(5,6)', '(3,-4) volts'):
+            with self.subTest(token=token):
+                self.assertEqual(try_convert_value(token), token)
+                with self.assertRaises(ValueError):
+                    LTComplex(token)
+
+    def test_complex_measurement_from_stepped_log(self):
+        import tempfile
+        from pathlib import Path
+        from spicelib.log.logfile_data import LTComplex
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'synthetic.log'
+            path.write_text('Circuit: synthetic\nMeasurement: gain\nstep\tgain\n'
+                            '1\t  (3,-4)  \n2\t(3,-4)junk\n',
+                            encoding='utf-8')
+            log = LTSpiceLogReader(str(path), step_set={'p': [1, 2]},
+                                   encoding='utf-8')
+            value = log.get_measure_value('gain', 0)
+            self.assertIsInstance(value, LTComplex)
+            self.assertEqual(value, 3-4j)
+            self.assertEqual(log.get_measure_value('gain', 1), '(3,-4)junk')
+
     # 
     # def test_pathlib(self):
     #     """pathlib support"""

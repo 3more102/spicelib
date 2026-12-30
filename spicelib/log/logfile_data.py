@@ -26,7 +26,7 @@ class LTComplex(complex):
     complex_match = re.compile(r"\((?P<mag>.*?)(?P<dB>dB)?,(?P<ph>.*?)(?P<degrees>°)?\)")
 
     def __new__(self, strvalue):
-        match = self.complex_match.match(strvalue)
+        match = self.complex_match.fullmatch(strvalue.strip())
         if match:
             mag = float(match.group('mag'))
             ph = float(match.group('ph'))
@@ -67,7 +67,7 @@ class LTComplex(complex):
     @property
     def unit(self):
         _unit = None
-        match = self.complex_match.match(self.strvalue)
+        match = self.complex_match.fullmatch(self.strvalue.strip())
         if match:
             _unit = match.group('dB')
         return _unit

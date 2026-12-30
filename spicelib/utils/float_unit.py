@@ -47,8 +47,7 @@ def parse_value(value, accept_invalid):
         while i < l and (value[i] in "0123456789.+-"):  # Includes spaces
             i += 1
         if i == 0:
-            if not accept_invalid:
-                raise ValueError("Doesn't start with a number")
+            raise ValueError("Doesn't start with a number")
         elif 0 < i < l and value[i].upper() == 'E':
             # if it is a number in scientific format, it doesn't have 1000x qualifiers (Ex: p, u, k, etc...)
             i += 1

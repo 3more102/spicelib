@@ -11,6 +11,12 @@ def format_eng(value: float | int) -> str:
 
     If ``value`` is a ``float_unit`` instance, the stored unit is preserved.
     """
+    unit = value.unit if isinstance(value, float_unit) else ''
+    return _format_eng_number(value) + unit
+
+
+def _format_eng_number(value: float | int) -> str:
+    """Format the numeric portion without a physical unit."""
     if value == 0.0:
         return f"{value:g}"
 
@@ -314,7 +320,7 @@ class float_unit(float):
             return self._original
         if math.isnan(self):
             return 'nan'
-        return format_eng(self) + self.unit
+        return format_eng(self)
 
     __repr__ = __str__
 

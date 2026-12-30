@@ -306,7 +306,7 @@ class LogfileData:
         :return: maximum value of the measurement
         :rtype: float or int
         """
-        return max(self.get_measure_values_at_steps(measure, steps))
+        return max(self.get_measure_values_at_steps(measure, [steps] if isinstance(steps, int) else steps))
 
     def min_measure_value(self, measure: str, steps: None | int | Iterable = None) \
             -> float | int | str:
@@ -320,7 +320,7 @@ class LogfileData:
         :return: minimum value of the measurement
         :rtype: float or int
         """
-        return min(self.get_measure_values_at_steps(measure, steps))
+        return min(self.get_measure_values_at_steps(measure, [steps] if isinstance(steps, int) else steps))
 
     def avg_measure_value(self, measure: str, steps: None | int | Iterable = None) \
             -> float | int | str | LTComplex:
@@ -334,7 +334,7 @@ class LogfileData:
         :return: average value of the measurement
         :rtype: float or int
         """
-        values = self.get_measure_values_at_steps(measure, steps)
+        values = self.get_measure_values_at_steps(measure, [steps] if isinstance(steps, int) else steps)
         return sum(values) / len(values)
 
     def obtain_amplitude_and_phase_from_complex_values(self):

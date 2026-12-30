@@ -622,6 +622,30 @@ class test_spicelib(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
+class MeasurementStatisticsTest(unittest.TestCase):
+    def test_single_step_aggregates(self):
+        from spicelib.log.logfile_data import LogfileData
+
+        log = LogfileData(dataset={"voltage": [2.5, -3.0, 8.0]})
+        for method in (log.min_measure_value, log.max_measure_value,
+                       log.avg_measure_value):
+            for step in (0, 1, 2, -1):
+                with self.subTest(method=method.__name__, step=step):
+                    self.assertEqual(method("VOLTAGE", step),
+                                     log.get_measure_value("voltage", step))
+
+    def test_iterable_step_aggregates(self):
+        from spicelib.log.logfile_data import LogfileData
+
+        log = LogfileData(dataset={"voltage": [2.5, -3.0, 8.0]})
+        self.assertEqual(log.get_measure_values_at_steps("voltage", 1), -3.0)
+        self.assertEqual(log.min_measure_value("voltage", [0, 2]), 2.5)
+        self.assertEqual(log.max_measure_value("voltage"), 8.0)
+        self.assertEqual(log.avg_measure_value("voltage", iter([0, 2])), 5.25)
+        with self.assertRaises(IndexError):
+            log.avg_measure_value("voltage", 4)
+
+
 if __name__ == '__main__':
     print("Starting tests on spicelib")
     unittest.main()

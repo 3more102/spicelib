@@ -36,6 +36,8 @@ import os  # platform independent paths
 import sys  # python path handling
 import unittest  # performs test
 import logging
+from tempfile import TemporaryDirectory
+from pathlib import Path
 
 sys.path.append(
     os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + "/../"))  # add project root to lib search path
@@ -124,6 +126,32 @@ class TestRawWrite(unittest.TestCase):
         """Delete all files in the temp folder after each test"""
         self._delete_temp_files()
                 
+    def test_frequency_trace_infers_plot_name(self):
+        cases = [
+            (None, 'auto', 'complex', 'AC Analysis'),
+            (None, 'complex', 'complex', 'AC Analysis'),
+            ('', 'auto', 'complex', 'AC Analysis'),
+            ('Custom AC', 'auto', 'complex', 'Custom AC'),
+            (None, 'auto', 'double', 'Noise Spectral Density'),
+        ]
+        for plot_name, numtype, axis_type, expected in cases:
+            with self.subTest(plot_name=plot_name, numtype=numtype, axis_type=axis_type):
+                writer = RawWrite(plot_name=plot_name, fastacces=False, numtype=numtype)
+                freq = np.array([100., 1000., 3000.])
+                values = (np.array([1+2j, -3+4j, 5-6j]) if axis_type == 'complex'
+                          else np.array([1., -3., 5.]))
+                writer.add_trace(Trace('frequency', freq, numerical_type=axis_type))
+                writer.add_trace(Trace('V(out)', values))
+                self.assertTrue(writer.plot_name.startswith(expected))
+                self.assertEqual(writer.flag_numtype, 'complex' if axis_type == 'complex' else 'real')
+                with TemporaryDirectory() as tmp:
+                    path = Path(tmp) / 'frequency.raw'
+                    writer.save(path)
+                    reader = RawRead(path)
+                    self.assertEqual(reader.get_plot_name(), writer.plot_name)
+                    np.testing.assert_array_equal(reader.get_trace('frequency').data, freq)
+                    np.testing.assert_array_equal(reader.get_wave('V(out)'), values)
+
     def test_tran_file(self):
         LW = RawWrite(fastacces=False)
         tx = Trace('time', np.arange(0.0, 3e-3, 997E-11))

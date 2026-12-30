@@ -471,7 +471,7 @@ class LogfileData:
         from scipy.stats import norm
         import matplotlib.pyplot as plt
         values = self.get_measure_values_at_steps(param, steps)
-        x = np.array(values, dtype=float)
+        x = np.atleast_1d(np.array(values, dtype=float))
         mu = x.mean()
         mn = x.min()
         mx = x.max()
@@ -487,15 +487,22 @@ class LogfileData:
         if mx > axisXmax:
             axisXmax = mx
 
+        constant = mn == mx
+        # Let NumPy widen a zero-width range for identical measurements.
+        # A Gaussian density is not defined for a zero-variance sample.
+        hist_range = None if constant else (axisXmin, axisXmax)
         n, bins, patches = plt.hist(x, bins, density=normalized, facecolor='green', alpha=0.75,
-                                    range=(axisXmin, axisXmax))
+                                    range=hist_range)
+        if constant:
+            axisXmin, axisXmax = bins[0], bins[-1]
         axisYmax = n.max() * 1.1
 
         if normalized:
-            # add a 'best fit' line
-            y = norm.pdf(bins, mu, sd)
-            l = plt.plot(bins, y, 'r--', linewidth=1)
-            plt.axvspan(mu - sigma * sd, mu + sigma * sd, alpha=0.2, color="cyan")
+            if not constant:
+                # add a 'best fit' line
+                y = norm.pdf(bins, mu, sd)
+                plt.plot(bins, y, 'r--', linewidth=1)
+                plt.axvspan(mu - sigma * sd, mu + sigma * sd, alpha=0.2, color="cyan")
             plt.ylabel('Distribution [Normalised]')
         else:
             plt.ylabel('Distribution')

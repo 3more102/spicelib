@@ -193,7 +193,7 @@ class SimAnalysis:
 
         for param in log_data.stepset:
             if param not in self.log_data.stepset:
-                self.log_data.stepset[param] = log_data.stepset[param]
+                self.log_data.stepset[param] = log_data.stepset[param][:]
             else:
                 self.log_data.stepset[param].extend(log_data.stepset[param])
         for param in log_data.dataset:

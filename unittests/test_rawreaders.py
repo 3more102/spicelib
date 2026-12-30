@@ -416,6 +416,55 @@ testset = {
 
 class RawReader_Test(unittest.TestCase):
 
+    def test_stepped_ascii_raw(self):
+        """ASCII waveform step offsets must use populated axis samples."""
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        for complex_data in (False, True):
+            for log_mode in ('present', 'missing', 'no_entries'):
+                with self.subTest(complex_data=complex_data, log_mode=log_mode):
+                    axis = 'frequency' if complex_data else 'time'
+                    plot = 'AC Analysis' if complex_data else 'Transient Analysis'
+                    number_type = 'complex' if complex_data else 'real'
+                    start = 1 if complex_data else 0
+                    axes = [[start, start + 1], [start, start + 2, start + 4]]
+                    values = [[1, 2], [3, 4, 5]]
+                    rows = []
+                    for point, (x, y) in enumerate(zip(sum(axes, []), sum(values, []))):
+                        if complex_data:
+                            rows.append(f"{point}\t\t{x},0\n\t{y},{-y}\n")
+                        else:
+                            rows.append(f"{point}\t\t{x}\n\t{y}\n")
+                    raw_text = (
+                        f"Title: ASCII sweep\nDate: Tue Dec 29 10:00:00 2026\n"
+                        f"Plotname: {plot}\nFlags: {number_type} forward stepped\n"
+                        f"No. Variables: 2\nNo. Points: 5\nOffset: 0.0\n"
+                        "Command: Linear Technology Corporation LTspice\nVariables:\n"
+                        f"\t0\t{axis}\t{axis}\n\t1\tV(out)\tvoltage\nValues:\n"
+                        + ''.join(rows)
+                    )
+                    with TemporaryDirectory() as folder:
+                        path = Path(folder) / 'sweep.raw'
+                        path.write_text(raw_text, encoding='utf-8')
+                        if log_mode != 'missing':
+                            log = 'Circuit: * ASCII sweep\n\n'
+                            if log_mode == 'present':
+                                log += '.step r=500\n.step r=1000\n'
+                            path.with_suffix('.log').write_text(log, encoding='utf-8')
+                        raw = RawRead(path, dialect='ltspice')
+                        expected_steps = [{'r': 500}, {'r': 1000}] if log_mode == 'present' else [
+                            {'run': 1}, {'run': 2}]
+                        self.assertEqual(raw.steps, expected_steps)
+                        self.assertEqual(list(raw.get_steps()), [0, 1])
+                        for step, expected_axis in enumerate(axes):
+                            self.assertEqual(list(raw.get_axis(step)), expected_axis)
+                            expected_values = values[step]
+                            if complex_data:
+                                expected_values = [complex(v, -v) for v in expected_values]
+                            self.assertEqual(list(raw.get_trace('V(out)').get_wave(step)), expected_values)
+
+
     def _testframe(self, type: str, func):
         for simulator in testset:
             dialect = None

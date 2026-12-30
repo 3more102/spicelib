@@ -111,6 +111,10 @@ def split_line_into_values(line: str) -> list[int | float | str]:
     i = 0
     value_start = 0
     values = []
+    # Track a completed field separately from its character span.
+    # Whitespace and group closing delimiters can finish a value
+    # immediately before an explicit comma or semicolon.
+    field_complete = False
     for i, c in enumerate(line):
         if c == '(':  # By checking the parenthesis first, we can support nested parenthesis
             parenthesis.insert(0, ')')
@@ -124,16 +128,19 @@ def split_line_into_values(line: str) -> list[int | float | str]:
                 if len(parenthesis) == 0:
                     value_list = split_line_into_values(line[value_start+1:i])  # Excludes the parenthesis
                     values.append(value_list)
+                    field_complete = True
                     value_start = i + 1
         elif c in (' ', '\t', '\r', '\n'):
             if value_start < i:
                 values.append(try_convert_value(line[value_start:i]))
+                field_complete = True
             value_start = i + 1
         elif c in (',', ';'):
             if value_start < i:
                 values.append(try_convert_value(line[value_start:i]))
-            else:
+            elif not field_complete:
                 values.append(None)
+            field_complete = False
             value_start = i + 1
     if value_start < i + 1:
         values.append(try_convert_value(line[value_start:i + 1]))

@@ -105,9 +105,10 @@ def opLogReader(filename: str) -> dict:
             if match is not None:
                 where = match.group(1)
                 dataset[where.lower()] = {}  # Creates a dictionary for each component type
+                n_devices = 0
             else:
-                cols = re.split(r'\s+', line.rstrip('\r\n'))
-                if len(cols) > 1 and (cols[0].endswith(":") or cols[0] == 'Gmb'):  # The last 'or condition solves an
+                cols = line.split()
+                if where is not None and len(cols) > 1 and (cols[0].endswith(":") or cols[0] == 'Gmb'):  # The last 'or condition solves an
                     # LTSpice bug where the Gmb parameter is not suffixed by :  - Thanks to Amitkumar for finding this.
                     if cols[0] == "Name:":
                         devices = cols[1:]

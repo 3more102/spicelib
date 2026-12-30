@@ -897,7 +897,7 @@ class PlotData(PlotInterface):
         Note: the correspondence between step numbers and .STEP information is stored on the .log file.
 
         :key kwargs:
-         key-value arguments in which the key correspond to a stepped parameter or source name, and the value is the
+         key-value arguments in which the key correspond to a stepped parameter or source name (case insensitive), and the value is the
          stepped value.
 
         :return: The steps that match the query
@@ -909,8 +909,9 @@ class PlotData(PlotInterface):
                 ret_steps = []  # Initializing an empty array
                 i = 0
                 for step_dict in self._steps:
+                    casefolded_steps = {key.casefold(): value for key, value in step_dict.items()}
                     for key in kwargs:
-                        ll = step_dict.get(key, None)
+                        ll = casefolded_steps.get(key.casefold())
                         if ll is None:
                             break
                         elif kwargs[key] != ll:

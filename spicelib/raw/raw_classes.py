@@ -21,6 +21,7 @@
 Defines base classes for the RAW file data structures.
 """
 import numpy as np
+from operator import index
 from numpy import zeros, complex128, float32, float64
 
 
@@ -174,7 +175,9 @@ class Axis(DataSet):
         :param step: step index, defaults to 0
         :returns: Value of the data point
         """
-        return self.data[n + self.step_offset(step)]
+        # Index the selected step, rather than the entire concatenated dataset.
+        # Retain the raw signed axis values (get_wave() normalizes LTspice time).
+        return self.data[self.step_offset(step):self.step_offset(step + 1)][index(n)]
 
     def __getitem__(self, item) -> float | complex:
         """This is only here for compatibility with previous code. """
@@ -253,7 +256,7 @@ class TraceRead(DataSet):
             else:
                 return self.data[step]  # This is for the case of stepped operation point simulation.
         else:
-            return self.data[self.axis.step_offset(step) + n]
+            return self.data[self.axis.step_offset(step):self.axis.step_offset(step + 1)][index(n)]
 
     def __getitem__(self, item) -> float | complex:
         """This is only here for compatibility with previous code. """

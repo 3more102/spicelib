@@ -131,6 +131,12 @@ class sweep_log(BaseIterator):
         return self
 
     def __next__(self):
+        # A positive zero-width interval contains its single endpoint.
+        if self.start == self.stop and self.start > 0:
+            if self.finished:
+                raise StopIteration
+            self.finished = True
+            return self.start
         val = self.val  # Store previous value
         self.val *= self.step  # Calculate the next item
         if (self.start < self.stop and val <= self.stop) or \

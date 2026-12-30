@@ -175,7 +175,7 @@ class QspiceLogReader(LogfileData):
                     meas_expr = match.group(3)
                     _logger.debug(f"Found measure {meas_name} of type {sim_type} with expression {meas_expr}")
                 else:
-                    if meas_name:
+                    if meas_name and line.strip():
                         values = split_line_into_values(line)
                         if headers is None:
                             if self.has_steps():

@@ -622,6 +622,43 @@ class test_spicelib(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
+class TestQspiceMeasurementWhitespace(unittest.TestCase):
+    def test_blank_lines_do_not_become_measurement_rows(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from spicelib.log.qspice_log_reader import QspiceLogReader
+
+        for stepped in (False, True):
+            for sep in ('\n', '\r\n'):
+                for blank in ('', ' ', '\t  '):
+                    with self.subTest(stepped=stepped, sep=sep, blank=blank):
+                        with TemporaryDirectory() as tmp:
+                            log_path = Path(tmp, 'run.log')
+                            log_path.write_text('1 of 2 steps: .step R=1\n'
+                                                '2 of 2 steps: .step R=2\n'
+                                                if stepped else '', encoding='utf-8')
+                            reader = QspiceLogReader(log_path, read_measures=False)
+                            rows = ['.meas tran gain find v(out):', blank,
+                                    '0 3.5 0.01' if stepped else '3.5 0.01',
+                                    blank]
+                            if stepped:
+                                rows += ['1 4.5 0.02', blank]
+                            rows += ['.meas tran delay find v(out):', blank,
+                                     '0 2' if stepped else '2', blank]
+                            if stepped:
+                                rows += ['1 5', blank]
+                            meas_path = Path(tmp, 'run.meas')
+                            meas_path.write_bytes((sep.join(rows) + sep).encode('utf-8'))
+                            reader.parse_meas_file(meas_path)
+                            self.assertEqual(reader.dataset['gain'],
+                                             [3.5, 4.5] if stepped else [3.5])
+                            self.assertEqual(reader.dataset['gain_1'],
+                                             [0.01, 0.02] if stepped else [0.01])
+                            self.assertEqual(reader.dataset['delay'],
+                                             [2, 5] if stepped else [2])
+                            self.assertEqual(reader.measure_count, 4 if stepped else 2)
+
+
 if __name__ == '__main__':
     print("Starting tests on spicelib")
     unittest.main()

@@ -154,8 +154,18 @@ class sweep_log_n(BaseIterator):
         [1.0, 0.5623413251903491, 0.31622776601683794, 0.17782794100389226, 0.09999999999999999]
         """
     def __init__(self, start: int | float, stop: int | float | None, number_of_elements: int):
-        step = math.exp(math.log(stop / start) / (number_of_elements - 1))
-        assert step != 0, "Step cannot be 0"
+        if not (math.isfinite(start) and math.isfinite(stop) and start > 0 and stop > 0):
+            raise ValueError("Logarithmic sweep endpoints must be finite and positive")
+        if number_of_elements < 2:
+            raise ValueError("Logarithmic sweep requires at least two points")
+        self._endpoint = stop
+        self._log_start = math.log(start)
+        self._log_stop = math.log(stop)
+        exponent = (self._log_stop - self._log_start) / (number_of_elements - 1)
+        try:
+            step = math.exp(exponent)
+        except OverflowError:
+            step = math.inf
         super().__init__(start, number_of_elements, step)
         self.niter = 0
 
@@ -166,7 +176,17 @@ class sweep_log_n(BaseIterator):
 
     def __next__(self):
         if self.niter < self.stop:
-            val = self.start * (self.step ** self.niter)
+            if self.niter == 0:
+                val = self.start
+            elif self.niter == self.stop - 1:
+                val = self._endpoint
+            else:
+                fraction = self.niter / (self.stop - 1)
+                val = math.exp((1 - fraction) * self._log_start +
+                               fraction * self._log_stop)
+                # Prevent log/exp rounding from crossing a nearby endpoint.
+                val = min(max(val, min(self.start, self._endpoint)),
+                          max(self.start, self._endpoint))
             self.niter += 1
             return val
         else:
